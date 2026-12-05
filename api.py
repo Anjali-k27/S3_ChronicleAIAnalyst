@@ -176,7 +176,7 @@ async def deployment_config():
         "note": (
             "Model IDs are placeholders. Replace with your AWQ/FP16 "
             "HuggingFace model ID before production deploy. "
-            "Gemini API is used for inference until Session 11.3 hands-on "
+            "OpenRouter GPT-4o mini is used for inference until Session 11.3 hands-on "
             "is complete and local vLLM is configured."
         ),
     }

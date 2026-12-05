@@ -36,21 +36,16 @@ import certifi
 
 load_dotenv()
 
-# ── Configuration (Session 11.1 — unchanged) ─────────────────────
-# Note: inference goes directly through the Gemini REST API below
-# (not the google-generativeai SDK, which is deprecated/EOL and was
-# previously imported here without being used).
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-MODEL = "gemini-2.5-flash"
-GEMINI_REST_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/"
-    f"{MODEL}:generateContent"
-)
+# ── Configuration ────────────────────────────────────────────────
+# Inference uses OpenRouter's OpenAI-compatible chat completions API.
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini")
+OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-if not GEMINI_API_KEY:
+if not OPENROUTER_API_KEY:
     raise EnvironmentError(
-        "GEMINI_API_KEY environment variable is not set. "
-        "Copy .env.example to .env and add your key before running Chronicle."
+        "OPENROUTER_API_KEY environment variable is not set. "
+        "Add it to .env before running Chronicle."
     )
 
 # ── Chronicle Agent Roles (Session 11.3 — EXTENDED) ──────────────
@@ -416,7 +411,7 @@ def vllm_config_per_agent() -> dict:
 
     Note: model IDs are placeholders — replace with the actual HuggingFace
     model ID for your chosen AWQ / FP16 model before production deploy.
-    Session 11.3 does not require actual vLLM installation; Gemini API
+    Session 11.3 does not require actual vLLM installation; OpenRouter
     is still used for inference. These configs are the production target.
     """
     model_ids = {
@@ -726,17 +721,22 @@ async def chronicle_infer(
         )
 
     payload = {
-        "contents":         [{"parts": [{"text": agent_prompt}]}],
-        "generationConfig": {"maxOutputTokens": 512, "temperature": 0.7},
+        "model": OPENROUTER_MODEL,
+        "messages": [{"role": "user", "content": agent_prompt}],
+        "max_tokens": 512,
+        "temperature": 0.7,
     }
 
     try:
         request_start = time.monotonic()
 
         async with session.post(
-            GEMINI_REST_URL,
+            OPENROUTER_API_URL,
             json=payload,
-            params={"key": GEMINI_API_KEY},
+            headers={
+                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Content-Type": "application/json",
+            },
             timeout=aiohttp.ClientTimeout(total=60),
         ) as response:
             first_token_time = time.monotonic()
@@ -744,18 +744,17 @@ async def chronicle_infer(
             complete_time    = time.monotonic()
 
             if response.status != 200:
-                err = body.get("error", {}).get("message", f"HTTP {response.status}")
+                error = body.get("error", f"HTTP {response.status}")
+                err = error.get("message", str(error)) if isinstance(error, dict) else str(error)
                 result.error_message = err
                 return result
 
-            candidates = body.get("candidates", [])
-            if not candidates:
-                result.error_message = "No candidates returned"
+            choices = body.get("choices", [])
+            if not choices:
+                result.error_message = "No choices returned"
                 return result
 
-            text = ""
-            for part in candidates[0].get("content", {}).get("parts", []):
-                text += part.get("text", "")
+            text = choices[0].get("message", {}).get("content", "")
 
             approx_tokens = max(len(text.split()), 1)
             ttft          = first_token_time - request_start

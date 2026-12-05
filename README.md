@@ -8,9 +8,9 @@ This is a multi-session build. Each session extends the previous one without rem
 
 ## Quick Start
 
-**You need one thing before anything else: a Gemini API key.**
+**You need one thing before anything else: an OpenRouter API key.**
 
-Get one free at [aistudio.google.com](https://aistudio.google.com) → "Get API key" → Create. It's free with generous limits.
+Create one in your OpenRouter account, then add it to `.env`.
 
 Then copy `.env.example` to `.env` and paste in your key:
 
@@ -19,7 +19,8 @@ cp .env.example .env
 ```
 
 ```
-GEMINI_API_KEY=your_actual_key_here
+OPENROUTER_API_KEY=your_actual_key_here
+OPENROUTER_MODEL=openai/gpt-4o-mini
 ```
 
 `.env` is git-ignored on purpose — never commit it. That's the only external step. Everything else is handled below.
@@ -54,7 +55,7 @@ Your prompt will now show `(.venv)`.
 pip install -r requirements.txt
 ```
 
-This installs: FastAPI, uvicorn, aiohttp, pydantic, python-dotenv, certifi. (Inference calls the Gemini REST API directly — no Google SDK dependency needed.)
+This installs: FastAPI, uvicorn, aiohttp, pydantic, python-dotenv, certifi. (Inference calls OpenRouter's chat completions API directly.)
 
 ### Step 4 — Add your API key
 
@@ -65,7 +66,8 @@ cp .env.example .env
 ```
 
 ```
-GEMINI_API_KEY=your_actual_key_here
+OPENROUTER_API_KEY=your_actual_key_here
+OPENROUTER_MODEL=openai/gpt-4o-mini
 ```
 
 ### Step 5 — Run the verification
@@ -126,7 +128,8 @@ cp .env.example .env
 ```
 
 ```
-GEMINI_API_KEY=your_actual_key_here
+OPENROUTER_API_KEY=your_actual_key_here
+OPENROUTER_MODEL=openai/gpt-4o-mini
 ```
 
 ### Step 2 — Build and start
@@ -190,7 +193,7 @@ Once the server is running, you can check each endpoint directly:
 
 - `calculate_chronicle_vram_budget()` — calculates total VRAM needed for all 5 agents at a given precision (FP16, INT4, etc.). Establishes the S11.1 baseline: **90 GB** at uniform FP16.
 
-- `chronicle_infer()` — fires a single async inference request against the Gemini REST API and measures Time to First Token (TTFT) and Time Per Output Token (TPOT).
+- `chronicle_infer()` — fires a single async inference request against the OpenRouter chat completions API and measures Time to First Token (TTFT) and Time Per Output Token (TPOT).
 
 - `run_concurrent_analysis()` — dispatches all 5 agents simultaneously using `asyncio` + `aiohttp`. All agents fire at the same moment. Wall clock time reflects true concurrent load.
 
@@ -392,10 +395,11 @@ session3/
 
 ## Troubleshooting
 
-**`GEMINI_API_KEY environment variable is not set`**
+**`OPENROUTER_API_KEY environment variable is not set`**
 Open `.env` and make sure the key is set with no quotes and no spaces around `=`:
 ```
-GEMINI_API_KEY=AIza...your_key_here
+OPENROUTER_API_KEY=sk-or-v1-...your_key_here
+OPENROUTER_MODEL=openai/gpt-4o-mini
 ```
 
 **`address already in use` on port 8000**
